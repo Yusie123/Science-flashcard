@@ -1,0 +1,1882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#060911">
+<title>Trilogy flashcards</title>
+<meta name="claude:search" content="Dark, glowing flashcards for AQA GCSE Combined Science: Trilogy, Higher tier, Papers 1 and 2. Pick Biology, Chemistry or Physics, choose a topic from the sidebar, flip cards, mark them Got it or Need review, and redo the review pile. A science flashcard app like Anki or Quizlet.">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0;overscroll-behavior:none}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:#060911;color:#e9edf9;overflow:hidden;
+  }
+  #app{
+    --accent:#22c55e;--accent2:#86efac;--glow:rgba(34,197,94,.4);--bg1:rgba(34,197,94,.09);
+    height:100dvh;display:flex;flex-direction:column;
+    background:
+      radial-gradient(760px 480px at 10% -8%,var(--bg1),transparent 62%),
+      radial-gradient(680px 420px at 102% 108%,var(--bg1),transparent 62%),
+      #060911;
+    transition:background .35s ease;
+  }
+  #app[data-s="chem"]{--accent:#f59e0b;--accent2:#fcd34d;--glow:rgba(245,158,11,.4);--bg1:rgba(245,158,11,.09)}
+  #app[data-s="phys"]{--accent:#38bdf8;--accent2:#a5b4fc;--glow:rgba(56,189,248,.4);--bg1:rgba(56,189,248,.09)}
+
+  .top{
+    display:flex;align-items:center;gap:14px;padding:10px 16px;flex-shrink:0;
+    border-bottom:1px solid rgba(255,255,255,.07);background:#0a0f1c;z-index:30;
+  }
+  .brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .logo{
+    width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-size:18px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    box-shadow:0 0 18px var(--glow);transition:.35s;flex-shrink:0;
+  }
+  .brand h1{font-size:14.5px;margin:0;white-space:nowrap;letter-spacing:.2px}
+  .brand p{margin:1px 0 0;font-size:11px;color:#8b96b4;white-space:nowrap}
+
+  .tabs{display:flex;gap:6px;margin-left:auto;background:rgba(255,255,255,.05);
+        padding:4px;border-radius:12px;border:1px solid rgba(255,255,255,.07)}
+  .tab{
+    border:0;background:transparent;color:#98a3c0;font:inherit;font-size:13px;font-weight:600;
+    padding:8px 14px;border-radius:9px;cursor:pointer;white-space:nowrap;
+    display:flex;align-items:center;gap:6px;
+    transition:background .15s,color .15s;
+  }
+  .tab:hover{color:#e9edf9;background:rgba(255,255,255,.06)}
+  .tab[aria-selected="true"]{
+    color:#04070f;background:linear-gradient(135deg,var(--accent),var(--accent2));
+    box-shadow:0 5px 16px -6px var(--glow);
+  }
+  .ibtn{
+    border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:#cfd7ea;
+    width:36px;height:36px;border-radius:10px;cursor:pointer;font-size:16px;
+    display:none;place-items:center;flex-shrink:0;
+  }
+  .ibtn:active{background:rgba(255,255,255,.14)}
+
+  .body{flex:1;display:flex;min-height:0}
+
+  .side{
+    width:250px;flex-shrink:0;border-right:1px solid rgba(255,255,255,.07);
+    overflow-y:auto;padding:12px 10px 40px;background:#080d18;
+    scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.15) transparent;
+  }
+  .side::-webkit-scrollbar{width:7px}
+  .side::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:8px}
+  .sidehead{display:none}
+  .utitle{
+    font-size:10px;letter-spacing:1.3px;text-transform:uppercase;color:#5f6b8b;
+    font-weight:700;margin:14px 8px 6px;
+  }
+  .topic{
+    width:100%;display:flex;align-items:center;gap:9px;text-align:left;
+    border:1px solid transparent;background:transparent;color:#b9c3dc;font:inherit;
+    font-size:12.5px;padding:8px 9px;border-radius:9px;cursor:pointer;
+    transition:background .12s,color .12s;
+  }
+  .topic:hover{background:rgba(255,255,255,.055);color:#fff}
+  .topic[aria-current="true"]{
+    background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.13);
+    color:#fff;font-weight:600;
+  }
+  .topic .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .topic .ct{font-size:10.5px;color:#6b769a;font-variant-numeric:tabular-nums}
+  .ring{width:15px;height:15px;border-radius:50%;flex-shrink:0;position:relative}
+  .ring::after{content:"";position:absolute;inset:3.5px;border-radius:50%;background:#080d18}
+  .topic.special .ring::after{background:#080d18}
+
+  .stage{flex:1;min-width:0;display:flex;flex-direction:column;padding:14px 22px 16px;gap:10px}
+  .shead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;flex-shrink:0}
+  .crumb{font-size:12.5px;color:#7c88a8;font-weight:600}
+  .crumb b{color:var(--accent2)}
+  .pwrap{margin-left:auto;display:flex;align-items:center;gap:9px}
+  .ptrack{width:150px;height:6px;border-radius:99px;background:rgba(255,255,255,.09);overflow:hidden}
+  .pfill{height:100%;width:0;border-radius:99px;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));
+    transition:width .3s cubic-bezier(.2,.8,.2,1);box-shadow:0 0 10px var(--glow)}
+  .ptext{font-size:11.5px;color:#7c88a8;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+  .cardwrap{flex:1;min-height:150px;position:relative}
+  .card{
+    position:absolute;inset:0;perspective:1600px;cursor:pointer;
+    contain:layout paint;
+  }
+  .cin{
+    position:relative;width:100%;height:100%;transform-style:preserve-3d;
+    transition:transform .32s cubic-bezier(.25,.85,.3,1);
+    will-change:transform;
+  }
+  .card.flip .cin{transform:rotateY(180deg)}
+  .face{
+    position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+    border-radius:18px;display:flex;overflow-y:auto;
+    border:1px solid rgba(255,255,255,.09);
+    background:linear-gradient(160deg,#161d32,#0d1221);
+    box-shadow:0 22px 50px -28px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.06);
+    scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.16) transparent;
+  }
+  .face::-webkit-scrollbar{width:7px}
+  .face::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:8px}
+  .front{border-top:3px solid var(--accent)}
+  .back{transform:rotateY(180deg);border-top:3px solid var(--accent2);
+    background:linear-gradient(160deg,#1a2238,#0e1425)}
+  .fin{margin:auto;padding:26px 34px;width:100%;text-align:center}
+  .badge{
+    display:inline-block;font-size:10px;letter-spacing:1px;text-transform:uppercase;
+    font-weight:800;color:var(--accent2);background:rgba(255,255,255,.06);
+    padding:4px 11px;border-radius:99px;margin-bottom:16px;
+  }
+  .q{font-size:clamp(17px,2vw,25px);line-height:1.42;font-weight:600;margin:0}
+  .a{font-size:clamp(13.5px,1.3vw,17px);line-height:1.7;margin:0;color:#dbe3f7;text-align:left}
+  .a strong,.q strong{color:var(--accent2);font-weight:700}
+  .hint{display:block;margin-top:20px;font-size:11px;color:#5d688a}
+  kbd{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);
+    border-radius:4px;padding:1px 5px;font-size:10px;font-family:inherit}
+
+  .flash{
+    position:absolute;inset:0;border-radius:18px;pointer-events:none;opacity:0;z-index:5;
+    box-shadow:inset 0 0 0 2px currentColor;
+  }
+
+  .row{display:flex;gap:8px;flex-shrink:0}
+  .btn{
+    border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#dbe3f7;
+    font:inherit;font-size:13px;font-weight:600;padding:11px 16px;border-radius:11px;
+    cursor:pointer;flex:1;transition:background .12s,transform .08s;
+  }
+  .btn:hover{background:rgba(255,255,255,.1)}
+  .btn:active{transform:scale(.98)}
+  .btn.primary{
+    background:linear-gradient(135deg,var(--accent),var(--accent2));color:#05080f;
+    border-color:transparent;box-shadow:0 8px 20px -10px var(--glow);
+  }
+  .btn.primary:hover{filter:brightness(1.06)}
+  .mark.rev{border-color:rgba(244,114,182,.3);color:#f9a8d4}
+  .mark.rev:hover{background:rgba(244,114,182,.13)}
+  .mark.got{border-color:rgba(34,197,94,.3);color:#86efac}
+  .mark.got:hover{background:rgba(34,197,94,.13)}
+  .mark.on{background:rgba(255,255,255,.16);color:#fff}
+  .bar{display:flex;align-items:center;gap:8px;flex-shrink:0}
+  .cnt{font-size:11.5px;color:#7c88a8;font-variant-numeric:tabular-nums;margin-right:auto}
+  .tiny{flex:0 0 auto;padding:7px 12px;font-size:11.5px;border-radius:9px}
+
+  .empty{
+    position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#7c88a8;
+    border:1px dashed rgba(255,255,255,.14);border-radius:18px;padding:30px;
+  }
+  .empty h3{margin:0 0 6px;color:#cfd7ea;font-size:17px}
+  .empty p{margin:0;font-size:13px;line-height:1.6}
+
+  .bd{display:none}
+  @media(max-width:880px){
+    .brand p{display:none}
+    .ibtn{display:grid}
+    .top{flex-wrap:wrap;gap:8px;padding:10px 12px}
+    .tabs{order:3;width:100%;margin-left:0;overflow-x:auto}
+    .tab{flex:1;justify-content:center;padding:8px 10px}
+    .side{
+      position:fixed;top:0;left:0;bottom:0;z-index:60;width:280px;background:#0a0f1c;
+      transform:translateX(-102%);transition:transform .25s cubic-bezier(.2,.8,.2,1);
+      box-shadow:24px 0 50px -18px rgba(0,0,0,.9);
+    }
+    .side.open{transform:none}
+    .sidehead{display:flex;align-items:center;justify-content:space-between;
+      padding:0 4px 8px;margin-bottom:4px;border-bottom:1px solid rgba(255,255,255,.08)}
+    .sidehead h2{font-size:13.5px;margin:8px 0}
+    .sidehead .ibtn{display:grid;width:32px;height:32px}
+    .bd{display:block;position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:55;
+      opacity:0;pointer-events:none;transition:opacity .22s}
+    .bd.on{opacity:1;pointer-events:auto}
+    .stage{padding:12px}
+    .fin{padding:20px 18px}
+  }
+  @media(prefers-reduced-motion:reduce){
+    .cin{transition:none!important}
+    .pfill{transition:none!important}
+  }
+</style>
+</head>
+<body>
+<div id="app" data-s="bio">
+
+  <header class="top">
+    <div class="brand">
+      <div class="logo" id="logo">🧬</div>
+      <div>
+        <h1>Trilogy Flashcards</h1>
+        <p>AQA GCSE Combined Science · Papers 1 &amp; 2</p>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs" role="tablist"></nav>
+    <button class="ibtn" id="menuBtn" aria-label="Topics">☰</button>
+  </header>
+
+  <div class="body">
+    <aside class="side" id="side">
+      <div class="sidehead">
+        <h2>Topics</h2>
+        <button class="ibtn" id="closeBtn" aria-label="Close">✕</button>
+      </div>
+      <div id="topics"></div>
+    </aside>
+    <div class="bd" id="bd"></div>
+
+    <main class="stage">
+      <div class="shead">
+        <div class="crumb" id="crumb"></div>
+        <div class="pwrap">
+          <div class="ptrack"><div class="pfill" id="pfill"></div></div>
+          <span class="ptext" id="ptext">0 / 0</span>
+        </div>
+      </div>
+
+      <div class="cardwrap" id="cardwrap">
+        <div class="card" id="card">
+          <div class="cin" id="cin">
+            <div class="face front">
+              <div class="fin">
+                <span class="badge" id="bf">Question</span>
+                <p class="q" id="qt"></p>
+                <span class="hint">Tap the card or press <kbd>Space</kbd> to flip</span>
+              </div>
+            </div>
+            <div class="face back">
+              <div class="fin">
+                <span class="badge" id="bb">Answer</span>
+                <p class="a" id="at"></p>
+              </div>
+            </div>
+          </div>
+          <div class="flash" id="flash"></div>
+        </div>
+      </div>
+
+      <div class="row">
+        <button class="btn" id="prev">← Prev</button>
+        <button class="btn primary" id="flip">Flip</button>
+        <button class="btn" id="next">Next →</button>
+      </div>
+
+      <div class="row">
+        <button class="btn mark rev" id="revBtn">🔁 Need review <kbd>1</kbd></button>
+        <button class="btn mark got" id="gotBtn">✅ Got it <kbd>2</kbd></button>
+      </div>
+
+      <div class="bar">
+        <span class="cnt" id="cnt">1 / 1</span>
+        <button class="btn tiny" id="shuf">🔀 Shuffle</button>
+        <button class="btn tiny" id="reset">↺ Reset</button>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   1. DATA  (AQA Combined Science Trilogy 8464 · Papers 1 and 2)
+   ========================================================= */
+const SECTIONS = [
+{ id:"bio", title:"Biology", emoji:"🧬", units:[
+  { name:"Paper 1", groups:[
+    { name:"Eukaryotes and prokaryotes", cards:[
+      ["Eukaryotic cell", "A cell with its DNA inside a **nucleus**, e.g. animal and plant cells"],
+      ["Prokaryotic cell", "A small cell with no **nucleus**, e.g. bacteria"],
+      ["Where is the DNA in a bacterial cell?", "A single loop in the cytoplasm, plus small rings called **plasmids**"],
+      ["Order of magnitude", "A difference of 10 times. 100 times bigger is two orders of magnitude."]
+    ]},
+    { name:"Animal and plant cells", cards:[
+      ["Function of the nucleus", "Contains DNA and controls the cell's activities"],
+      ["Function of mitochondria", "**Aerobic respiration, which releases energy**"],
+      ["Function of ribosomes", "**Protein synthesis**"],
+      ["Three things plant cells have that animal cells do not", "**Cellulose cell wall**, **permanent vacuole**, **chloroplasts**"],
+      ["Function of the cell wall", "**Strengthens and supports the cell**"]
+    ]},
+    { name:"Cell specialisation", cards:[
+      ["How is a sperm cell adapted?", "Tail to swim, many **mitochondria** for energy, **enzymes** in the head to enter the egg"],
+      ["How is a nerve cell adapted?", "Long axon to carry signals far, branched endings to connect to other cells"],
+      ["How is a root hair cell adapted?", "Large **surface area** to absorb **water** and mineral **ions**"],
+      ["How is xylem adapted?", "Hollow dead tubes with no end walls, strengthened by lignin"],
+      ["How is phloem adapted?", "Living cells with pores in the end walls so dissolved sugars can pass through"]
+    ]},
+    { name:"Cell differentiation", cards:[
+      ["Differentiation", "When a cell changes to become specialised for its job"],
+      ["When do most animal cells differentiate?", "At an early stage of development"],
+      ["How do plant cells differ in differentiation?", "Many can differentiate throughout the plant's life"],
+      ["Main use of cell division in mature animals", "**Repair and replacement of cells**"]
+    ]},
+    { name:"Microscopy", cards:[
+      ["Magnification equation", "**Magnification = image size ÷ actual size**"],
+      ["Resolution", "The ability to see two close points as separate"],
+      ["Two advantages of an electron microscope", "Higher magnification and higher resolution, so it shows sub-cellular structures"],
+      ["Convert 1 mm to µm", "**1000 µm**"],
+      ["Why add iodine to onion cells?", "It stains parts of the cells so they are easier to see"]
+    ]},
+    { name:"Chromosomes", cards:[
+      ["Chromosome", "A long molecule of DNA carrying many genes"],
+      ["How many chromosomes are in a human body cell?", "**46, in 23 pairs**"],
+      ["Where are chromosomes found?", "**In the nucleus**"]
+    ]},
+    { name:"Mitosis and the cell cycle", cards:[
+      ["Three stages of the cell cycle", "**Growth** and **DNA copying**, **mitosis**, **then the cytoplasm** and **membrane divide**"],
+      ["What happens in mitosis?", "One set of chromosomes is pulled to each end of the cell and the **nucleus** divides"],
+      ["Result of mitosis", "**Two genetically identical cells**"],
+      ["What must a cell make before it divides?", "More sub-cellular structures, such as **ribosomes** and **mitochondria**, and a copy of its DNA"]
+    ]},
+    { name:"Stem cells", cards:[
+      ["Stem cell", "An undifferentiated cell that can divide and become other cell types"],
+      ["What can adult bone marrow stem cells become?", "Many types of cell, including blood cells"],
+      ["Therapeutic cloning", "Making an embryo with the patient's genes, so its **stem cells** are not rejected"],
+      ["Two concerns about embryonic stem cells", "Ethical or religious objections; risk of passing on viral infection"],
+      ["Use of plant meristems", "Quickly cloning rare plants or identical crops with useful features"]
+    ]},
+    { name:"Diffusion", cards:[
+      ["Diffusion", "Net movement of particles from high to low concentration"],
+      ["Three factors that speed up diffusion", "**Steeper concentration gradient**, **higher temperature**, **larger surface area**"],
+      ["Four features of a good exchange surface", "**Large surface area**, **thin**, **good blood supply**, **ventilated**"],
+      ["Why do large organisms need exchange surfaces?", "They have a small **surface area** to **volume** **ratio**"]
+    ]},
+    { name:"Osmosis", cards:[
+      ["Osmosis", "Diffusion of **water** from a dilute to a concentrated solution through a **partially permeable membrane**"],
+      ["What happens to potato in very salty water?", "It loses **mass** as **water** leaves by osmosis"],
+      ["Percentage change in mass", "(final − initial) ÷ initial × 100"],
+      ["Why blot potato before weighing?", "To remove surface **water** that would add to the **mass**"]
+    ]},
+    { name:"Active transport", cards:[
+      ["Active transport", "Movement from low to high concentration, using energy from **respiration**"],
+      ["Active transport in root hairs", "Absorbs mineral **ions** from very dilute soil **water**"],
+      ["Active transport in the gut", "Absorbs sugar into the blood when its concentration is lower in the gut"]
+    ]},
+    { name:"The human digestive system", cards:[
+      ["Active site", "The part of an **enzyme** that fits the substrate"],
+      ["Denatured", "The **active site** has changed shape so the substrate no longer fits"],
+      ["Amylase, protease and lipase digest...", "**Starch to sugars**; **protein to amino acids**; **lipids to glycerol** and **fatty acids**"],
+      ["Where is bile made and stored?", "Made in the liver, stored in the gall bladder"],
+      ["Two jobs of bile", "Neutralises stomach acid; emulsifies fat to increase its **surface area**"],
+      ["Tests for starch, sugar and protein", "Iodine goes blue-black; Benedict's with heat goes brick red; biuret goes purple"]
+    ]},
+    { name:"The heart and blood vessels", cards:[
+      ["What does each side of the heart do?", "Right pumps blood to the lungs; left pumps it round the body"],
+      ["Four main blood vessels of the heart", "**Vena cava**, **pulmonary artery**, **pulmonary vein**, **aorta**"],
+      ["Where is the natural pacemaker?", "A group of cells in the right atrium"],
+      ["How are arteries adapted?", "Thick walls of muscle and elastic fibres for high **pressure**"],
+      ["How are veins adapted?", "Wide space inside and valves to stop backflow"],
+      ["How are capillaries adapted?", "Walls one cell thick for quick exchange"]
+    ]},
+    { name:"Blood", cards:[
+      ["Four parts of blood", "**Plasma**, **red blood cells**, **white blood cells**, **platelets**"],
+      ["How are red blood cells adapted?", "**Haemoglobin binds oxygen**, **no nucleus**, **large surface area**"],
+      ["Job of platelets", "**Help blood to clot**"],
+      ["What does plasma carry?", "**Glucose**, **carbon dioxide**, **urea**, **hormones** and **blood cells**"]
+    ]},
+    { name:"Coronary heart disease", cards:[
+      ["What causes coronary heart disease?", "Fatty material builds up in coronary arteries, so less **oxygen** reaches the heart muscle"],
+      ["Stent", "A tube that holds a blocked artery open"],
+      ["Statins", "Drugs that lower cholesterol and slow the build-up of fatty material"],
+      ["Two types of replacement heart valve", "**Biological and mechanical**"],
+      ["Use of an artificial heart", "Keeps a patient alive while waiting for a transplant, or lets the heart rest"]
+    ]},
+    { name:"Health issues", cards:[
+      ["Health", "A **state** of physical and mental wellbeing"],
+      ["Three factors other than disease that affect health", "**Diet, stress, life situations**"],
+      ["How can diseases interact? One example", "HPV infection can **lead** to cervical **cancer**"],
+      ["Communicable compared with non-communicable", "Communicable can spread between organisms; non-communicable cannot"]
+    ]},
+    { name:"Effect of lifestyle on disease", cards:[
+      ["Risk factor", "Something linked to a higher chance of getting a disease"],
+      ["Two effects of smoking", "**Lung disease** and **cancer**; **cardiovascular disease**"],
+      ["Two organs damaged by alcohol", "**Liver and brain**"],
+      ["Risk factor for type 2 diabetes", "**Obesity**"],
+      ["Why does a correlation not prove a cause?", "Another factor might explain both; a causal mechanism is needed"]
+    ]},
+    { name:"Cancer", cards:[
+      ["What causes a tumour?", "Changes in cells that **lead** to uncontrolled growth and division"],
+      ["Benign tumour", "Stays in one **area**, usually inside a membrane"],
+      ["Malignant tumour", "Invades nearby tissue and spreads in the blood to form secondary tumours"],
+      ["Three risk factors for cancer", "**Smoking**, **UV or ionising radiation**, **genetics**"]
+    ]},
+    { name:"Plant tissues", cards:[
+      ["Job of the waxy cuticle", "**Reduces water loss**"],
+      ["Job of palisade mesophyll", "**Photosynthesis**: packed with **chloroplasts** near the top of the leaf"],
+      ["Job of spongy mesophyll", "**Air spaces let gases diffuse**"],
+      ["Job of guard cells", "**Open and close the stomata**"]
+    ]},
+    { name:"Plant organ system", cards:[
+      ["Transpiration", "Loss of **water** vapour from leaves, which pulls water up the xylem"],
+      ["Translocation", "Movement of dissolved sugars through phloem"],
+      ["Four things that speed up transpiration", "**Higher temperature**, **more wind**, **more light**, **lower humidity**"],
+      ["What moves through the stomata?", "**Carbon dioxide in**; **oxygen** and **water vapour out**"]
+    ]},
+    { name:"Communicable diseases", cards:[
+      ["Pathogen", "**A microorganism that causes disease**"],
+      ["Four types of pathogen", "**Viruses, bacteria, fungi, protists**"],
+      ["How do bacteria and viruses make you ill?", "**Bacteria release toxins**; **viruses reproduce in cells** and **burst them**"],
+      ["Three ways to reduce spread", "**Hygiene, isolating infected people, vaccination**"]
+    ]},
+    { name:"Viral diseases", cards:[
+      ["Measles: symptoms and spread", "**Fever** and **red rash**; **spread by droplets**; **prevented by vaccination**"],
+      ["HIV: spread and effect", "**Body fluids**; **attacks immune cells** and **can lead to AIDS**"],
+      ["How is HIV controlled?", "**Antiretroviral drugs**"],
+      ["Tobacco mosaic virus", "**Mosaic pattern on leaves**, **so less photosynthesis** and **poor growth**"]
+    ]},
+    { name:"Bacterial diseases", cards:[
+      ["Salmonella: spread and symptoms", "**Contaminated food**; **fever**, **cramps**, **vomiting**, **diarrhoea**"],
+      ["How is salmonella controlled in the UK?", "**Poultry are vaccinated**"],
+      ["Gonorrhoea: spread and symptoms", "**Sexual contact**; **thick discharge** and **pain when urinating**"],
+      ["How is gonorrhoea controlled?", "**Antibiotics**, and condoms to prevent it"]
+    ]},
+    { name:"Fungal diseases", cards:[
+      ["Rose black spot: symptoms", "**Purple or black spots**; **leaves turn yellow** and **drop early**"],
+      ["How does rose black spot spread?", "**Water or wind**"],
+      ["How is rose black spot treated?", "**Fungicides**; **remove** and **destroy affected leaves**"]
+    ]},
+    { name:"Protist diseases", cards:[
+      ["What type of pathogen causes malaria?", "**A protist**"],
+      ["Vector", "An organism that carries a pathogen without causing the disease itself, e.g. a **mosquito**"],
+      ["Symptoms of malaria", "Repeated episodes of fever; it can be fatal"],
+      ["Two ways to control malaria", "**Mosquito nets; stop mosquitoes breeding**"]
+    ]},
+    { name:"Human defence systems", cards:[
+      ["Four non-specific defences", "**Skin**, **nose**, **trachea** and **bronchi**, **stomach acid**"],
+      ["Three jobs of white blood cells", "**Phagocytosis, making antibodies, making antitoxins**"],
+      ["Phagocytosis", "White blood cells engulf and digest pathogens"],
+      ["Antigen", "A protein on a pathogen's surface that **antibodies** recognise"]
+    ]},
+    { name:"Vaccination", cards:[
+      ["What is in a vaccine?", "Small amounts of dead or inactive pathogen"],
+      ["How does a vaccine protect you?", "White blood cells make **antibodies**; on later infection they respond quickly"],
+      ["Herd immunity", "When enough people are **immune**, the disease cannot spread easily"]
+    ]},
+    { name:"Antibiotics and painkillers", cards:[
+      ["What do antibiotics do?", "Kill specific bacteria inside the body"],
+      ["Why can't antibiotics treat flu?", "Flu is caused by a virus"],
+      ["What do painkillers do?", "Treat symptoms but do not kill pathogens"],
+      ["Why is it hard to make antiviral drugs?", "Viruses live inside cells, so drugs may damage body tissue"]
+    ]},
+    { name:"Discovery and development of drugs", cards:[
+      ["Origins of digitalis, aspirin and penicillin", "**Foxgloves, willow, Penicillium mould**"],
+      ["Preclinical testing", "**On cells**, **tissues** and **live animals**"],
+      ["Three things drug trials check", "**Toxicity, efficacy, dose**"],
+      ["Double-blind trial", "Neither patient nor doctor knows who has the real drug"],
+      ["Placebo", "A treatment with no active drug"]
+    ]},
+    { name:"Photosynthetic reaction", cards:[
+      ["Word equation for photosynthesis", "**Carbon dioxide + water → glucose + oxygen**"],
+      ["Symbol equation for photosynthesis", "**6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂**"],
+      ["Is photosynthesis endothermic or exothermic?", "**Endothermic**: energy is transferred to **chloroplasts** by light"]
+    ]},
+    { name:"Rate of photosynthesis", cards:[
+      ["Four limiting factors", "**Light intensity**, **carbon dioxide**, **temperature**, **amount of chlorophyll**"],
+      ["What does a flat line show on a rate graph?", "**Another factor is now limiting**"],
+      ["Why does the rate fall at high temperature?", "**Enzymes denature**"],
+      ["Inverse square law (HT)", "Light intensity ∝ 1 ÷ distance²"],
+      ["How is rate measured with pondweed?", "Count bubbles or measure **oxygen** **volume** in a set time"]
+    ]},
+    { name:"Uses of glucose", cards:[
+      ["Five uses of glucose in plants", "**Respiration**, **starch**, **fats** and **oils**, **cellulose**, **amino acids**"],
+      ["What else is needed to make amino acids?", "**Nitrate ions from the soil**"],
+      ["Why store glucose as starch?", "**It is insoluble**"]
+    ]},
+    { name:"Aerobic and anaerobic respiration", cards:[
+      ["Aerobic respiration equation", "**Glucose + oxygen → carbon dioxide + water**"],
+      ["Anaerobic respiration in muscles", "**Glucose → lactic acid**"],
+      ["Anaerobic respiration in yeast", "**Glucose → ethanol + carbon dioxide (fermentation)**"],
+      ["Why does anaerobic respiration release less energy?", "**Glucose is not completely oxidised**"],
+      ["Three uses of energy from respiration", "**Movement**, **keeping warm**, **building larger molecules**"]
+    ]},
+    { name:"Response to exercise", cards:[
+      ["Three body changes in exercise", "**Heart rate**, **breathing rate** and **breath volume all increase**"],
+      ["Why do they increase?", "**To deliver more oxygen** and **glucose** and **remove carbon dioxide**"],
+      ["Oxygen debt (HT)", "Extra **oxygen** needed after exercise to react with **lactic acid** and remove it"],
+      ["What happens to lactic acid in the liver? (HT)", "It is converted back to **glucose**"]
+    ]},
+    { name:"Metabolism", cards:[
+      ["Metabolism", "The sum of all the reactions in a cell or the body"],
+      ["Two examples of metabolic reactions", "**Glucose** to starch or **glycogen**; amino acids to proteins"],
+      ["What happens to excess protein?", "It is broken down to urea"]
+    ]}
+  ]},
+  { name:"Paper 2", groups:[
+    { name:"Homeostasis", cards:[
+      ["Homeostasis", "Keeping internal conditions constant despite changes"],
+      ["Three things controlled", "**Blood glucose**, **body temperature**, **water levels**"],
+      ["Three parts of a control system", "**Receptors, coordination centre, effectors**"],
+      ["Why is it needed?", "So **enzymes** and cells work at their best"]
+    ]},
+    { name:"The human nervous system", cards:[
+      ["Order of a reflex arc", "**Stimulus**, **receptor**, **sensory neurone**, **relay neurone**, **motor neurone**, **effector**, **response**"],
+      ["What makes up the central nervous system?", "**Brain and spinal cord**"],
+      ["Synapse", "A gap between neurones, crossed by a **chemical**"],
+      ["Why are reflexes fast?", "They are automatic and skip the conscious part of the brain"],
+      ["How do you test reaction time?", "**Drop a ruler**, **record the distance fallen**, **repeat** and **find a mean**"]
+    ]},
+    { name:"Hormonal coordination", cards:[
+      ["Hormone", "A **chemical** carried in the blood from a gland to a target organ"],
+      ["Hormones compared with nerves", "Hormones act more slowly but last longer"],
+      ["Target organ", "An organ that responds to a certain hormone"]
+    ]},
+    { name:"Human endocrine system", cards:[
+      ["Which gland is the master gland?", "**Pituitary**"],
+      ["Hormones from the pancreas", "**Insulin and glucagon**"],
+      ["Hormones from the ovaries and testes", "**Oestrogen; testosterone**"],
+      ["Hormones from the thyroid and adrenal glands", "**Thyroxine; adrenaline**"]
+    ]},
+    { name:"Control of blood glucose", cards:[
+      ["What does insulin do?", "Moves **glucose** into cells and turns the excess into **glycogen** in liver and muscles"],
+      ["What does glucagon do? (HT)", "Makes the liver turn **glycogen** back into **glucose**"],
+      ["Type 1 diabetes", "Pancreas makes too little **insulin**; treated with injections"],
+      ["Type 2 diabetes", "Cells stop responding to **insulin**; managed with diet and exercise"]
+    ]},
+    { name:"Hormones in human reproduction", cards:[
+      ["FSH", "Makes an egg mature in the ovary"],
+      ["LH", "**Triggers ovulation**"],
+      ["Oestrogen", "**Rebuilds the uterus lining**"],
+      ["Progesterone", "**Maintains the uterus lining**"],
+      ["How do these interact? (HT)", "**FSH stimulates oestrogen**; **oestrogen inhibits FSH** and **stimulates LH**; **progesterone inhibits both FSH** and **LH**"]
+    ]},
+    { name:"Contraception", cards:[
+      ["How does the pill work?", "Hormones inhibit **FSH** so eggs do not mature"],
+      ["Which method also protects against infections?", "**Condoms**"],
+      ["Three hormonal methods", "**Pill**, **implant**, **injection (also patch** and **hormonal IUD)**"],
+      ["Three non-hormonal methods", "**Condom, diaphragm, copper IUD**"]
+    ]},
+    { name:"Feedback systems (HT)", cards:[
+      ["Negative feedback", "A change causes a response that reverses it"],
+      ["Job of thyroxine", "**Controls metabolic rate**, **growth** and **development**"],
+      ["How is low thyroxine corrected?", "Pituitary releases TSH, so the thyroid releases more"],
+      ["Effects of adrenaline", "**Raises heart rate**, **sending more oxygen** and **glucose to brain** and **muscles**"]
+    ]},
+    { name:"Hormones to treat infertility (HT)", cards:[
+      ["Which hormones are in a fertility drug?", "**FSH and LH**"],
+      ["Steps of IVF", "**Mature eggs**, **collect them**, **fertilise in a lab**, **grow embryos**, **insert into the uterus**"],
+      ["Three drawbacks of IVF", "**Stressful**, **low success rate**, **risk of multiple births**"]
+    ]},
+    { name:"Sexual and asexual reproduction", cards:[
+      ["Sexual reproduction", "**Fusion of male** and **female gametes**, **giving variation**"],
+      ["Asexual reproduction", "**One parent**, **no gametes**, **identical offspring (clones)**"],
+      ["Which type of division makes clones?", "**Mitosis**"],
+      ["Gametes in animals and in flowering plants", "**Sperm** and **egg**; **pollen** and **egg**"]
+    ]},
+    { name:"Meiosis", cards:[
+      ["What does meiosis make?", "**Four genetically different gametes**"],
+      ["How many times does the cell divide?", "**Twice**"],
+      ["Chromosome number after meiosis", "**Half: 23 in humans**"],
+      ["What happens after fertilisation?", "The new cell divides by mitosis and later differentiates"]
+    ]},
+    { name:"DNA and the genome", cards:[
+      ["Structure of DNA", "Two strands in a double helix"],
+      ["Gene", "A short section of DNA that codes for a sequence of amino acids to make a protein"],
+      ["Genome", "All the genetic material of an organism"],
+      ["Three uses of the human genome", "**Finding disease genes**, **treating inherited disorders**, **tracing migration**"]
+    ]},
+    { name:"Genetic inheritance", cards:[
+      ["Allele", "**A version of a gene**"],
+      ["Dominant and recessive", "**Dominant** shows with one copy; **recessive** needs two"],
+      ["Homozygous and heterozygous", "**Two the same; two different**"],
+      ["Genotype and phenotype", "The **alleles** present; the characteristic seen"],
+      ["Bb × Bb gives what ratio?", "**3 dominant : 1 recessive**"]
+    ]},
+    { name:"Inherited disorders", cards:[
+      ["Polydactyly", "Extra fingers or toes; **dominant** **allele**"],
+      ["Cystic fibrosis", "Disorder of cell membranes; **recessive** **allele**"],
+      ["Chance of a child with cystic fibrosis from two carriers", "**1 in 4 (25%)**"],
+      ["One argument for and one against embryo screening", "Reduces suffering; destroys embryos or may **lead** to designer babies"]
+    ]},
+    { name:"Sex determination", cards:[
+      ["Male and female sex chromosomes", "**Male XY, female XX**"],
+      ["Chance of a male child", "**50%**"],
+      ["Which pair of chromosomes decides sex?", "**One of the 23 pairs**"]
+    ]},
+    { name:"Variation and evolution", cards:[
+      ["Three causes of variation", "**Genes, environment, or both**"],
+      ["Mutation", "A **random** change in DNA; most have no effect on phenotype"],
+      ["Natural selection in four steps", "**Variation**, **best adapted survive**, **they breed**, **alleles are passed on**"],
+      ["How do new species form?", "Populations become so different they cannot breed to give fertile offspring"]
+    ]},
+    { name:"Selective breeding", cards:[
+      ["Steps of selective breeding", "Choose parents with the trait, breed, choose the best offspring, repeat over generations"],
+      ["Three traits people breed for", "Disease **resistance**, more meat or milk, gentle nature or large flowers"],
+      ["Problem with inbreeding", "More risk of disease and inherited defects"]
+    ]},
+    { name:"Genetic engineering", cards:[
+      ["Genetic engineering", "Adding a gene from another organism to give a desired characteristic"],
+      ["Two examples", "Bacteria that make human **insulin**; crops resistant to disease"],
+      ["Steps (HT)", "**Enzymes** cut out the gene, put it in a vector, insert into cells early in development"],
+      ["Two concerns about GM crops", "**Effects on wild flowers** and **insects**; **unknown health effects**"]
+    ]},
+    { name:"Evidence for evolution", cards:[
+      ["Two main pieces of evidence", "**Fossils and antibiotic-resistant bacteria**"],
+      ["Three ways fossils form", "**Parts do not decay**, **parts replaced by minerals**, **preserved traces**"],
+      ["Why are there gaps in the fossil record?", "Early life was soft-bodied and geology destroyed fossils"],
+      ["How does antibiotic resistance spread?", "**Mutation**, **resistant bacteria survive**, **reproduce** and **pass it on**"],
+      ["Three causes of extinction", "**New disease**, **new predators**, **environmental change**"]
+    ]},
+    { name:"Classification", cards:[
+      ["Linnaean order", "**Kingdom**, **phylum**, **class**, **order**, **family**, **genus**, **species**"],
+      ["Binomial name", "**Genus** then **species**, e.g. Homo sapiens"],
+      ["Who proposed three domains?", "**Carl Woese**"],
+      ["The three domains", "**Archaea, bacteria, eukaryota**"]
+    ]},
+    { name:"Adaptations and competition", cards:[
+      ["Community", "All the populations of different **species** in a **habitat**"],
+      ["What do plants compete for?", "**Light, space, water, mineral ions**"],
+      ["Four abiotic factors", "**Light, temperature, moisture, soil pH**"],
+      ["Four biotic factors", "**Food, predators, pathogens, competition**"],
+      ["Three types of adaptation", "**Structural, behavioural, functional**"],
+      ["Extremophile", "An organism that lives in extreme conditions"]
+    ]},
+    { name:"Organisation of an ecosystem", cards:[
+      ["Producer", "Makes its own **glucose** by **photosynthesis**"],
+      ["Order of a food chain", "**Producer**, **primary consumer**, **secondary consumer**, **tertiary consumer**"],
+      ["Quadrats and transects", "**Quadrat** samples an **area**; **transect** shows change along a line"],
+      ["Population estimate", "(total **area** ÷ area sampled) × number counted"],
+      ["How does carbon return to the air?", "**Respiration, combustion and decay**"],
+      ["Steps of the water cycle", "**Evaporation, condensation, precipitation, run-off**"]
+    ]},
+    { name:"Biodiversity and human impact", cards:[
+      ["Biodiversity", "The variety of **species** in an ecosystem"],
+      ["Why is high biodiversity good?", "**It makes ecosystems more stable**"],
+      ["Two problems with destroying peat bogs", "**Habitat loss; carbon dioxide released**"],
+      ["Two reasons for deforestation", "**Land for cattle** and **rice**; **growing biofuel crops**"],
+      ["Two effects of global warming on living things", "**Habitat loss**; **changes in distribution** and **migration**"],
+      ["Four ways to maintain biodiversity", "**Breeding programmes**, **protecting habitats**, **hedgerows**, **recycling**"]
+    ]}
+  ]},
+]},
+{ id:"chem", title:"Chemistry", emoji:"⚗️", units:[
+  { name:"Paper 1", groups:[
+    { name:"Atoms, elements and compounds", cards:[
+      ["Element", "A substance made of only one type of atom"],
+      ["Compound", "Two or more elements chemically combined in fixed proportions"],
+      ["How can a compound be separated into elements?", "**Only by a chemical reaction**"],
+      ["About how many elements are there?", "**About 100**"]
+    ]},
+    { name:"Mixtures", cards:[
+      ["Mixture", "Substances together but not chemically combined"],
+      ["Filtration separates...", "An insoluble solid from a liquid"],
+      ["Crystallisation separates...", "A soluble solid from a solution"],
+      ["Simple and fractional distillation", "Simple: a **solvent** from a solution. Fractional: liquids with different **boiling points**."]
+    ]},
+    { name:"Development of the atomic model", cards:[
+      ["Plum pudding model", "A ball of positive **charge** with **electrons** embedded in it"],
+      ["What did alpha scattering show?", "**Mass** and positive **charge** are in a tiny **nucleus**; atoms are mostly empty space"],
+      ["What did Bohr add?", "**Electrons** orbit the **nucleus** at specific distances"],
+      ["What did Chadwick prove?", "**Neutrons exist**"]
+    ]},
+    { name:"Charges of subatomic particles", cards:[
+      ["Charge on a proton, neutron and electron", "**+1, 0, −1**"],
+      ["Atomic number", "**The number of protons**"],
+      ["Why are atoms neutral?", "They have equal numbers of **protons** and **electrons**"]
+    ]},
+    { name:"Size and mass of atoms", cards:[
+      ["Relative mass of a proton, neutron and electron", "**1, 1, very small**"],
+      ["Radius of an atom", "About 0.1 nm (1 × 10⁻¹⁰ m)"],
+      ["How does the nucleus compare in size?", "Less than 1/10 000 of the atom's radius"],
+      ["How do you find the number of neutrons?", "**Mass number − atomic number**"],
+      ["Isotopes", "Same number of **protons**, different numbers of **neutrons**"]
+    ]},
+    { name:"Relative atomic mass", cards:[
+      ["Relative atomic mass", "An average **mass** that takes account of the abundance of each **isotope**"],
+      ["Formula from abundance", "Σ(**isotope** **mass** × % abundance) ÷ 100"],
+      ["Chlorine: 75% Cl-35, 25% Cl-37", "**35.5**"]
+    ]},
+    { name:"Electronic structure", cards:[
+      ["How do the first shells fill?", "**2, 8, 8**"],
+      ["Electron structure of sodium (11)", "**2,8,1**"],
+      ["What does the group number tell you?", "The number of outer **electrons** (groups 1 to 7)"],
+      ["What does the period number tell you?", "**The number of electron shells**"]
+    ]},
+    { name:"The periodic table", cards:[
+      ["How are elements arranged?", "**In order of atomic number**"],
+      ["Why do elements in a group react similarly?", "They have the same number of outer **electrons**"],
+      ["Why is it called periodic?", "Similar properties occur at regular intervals"]
+    ]},
+    { name:"Development of the periodic table", cards:[
+      ["How were early tables ordered?", "**By atomic weight**"],
+      ["Why did Mendeleev leave gaps?", "**For elements not yet discovered**"],
+      ["What proved Mendeleev right?", "**New elements matched his predictions**"],
+      ["Why was atomic weight order not always right?", "**Because of isotopes**"]
+    ]},
+    { name:"Metals and non-metals", cards:[
+      ["What do metals do in reactions?", "Lose **electrons** to form positive **ions**"],
+      ["Where are metals on the table?", "To the left and towards the bottom"],
+      ["Three properties of non-metals", "**Often brittle**, **poor conductors**, **low melting points**"]
+    ]},
+    { name:"Group 0", cards:[
+      ["Why are noble gases unreactive?", "They have a **full outer shell**"],
+      ["Trend in boiling point down group 0", "**Increases**"],
+      ["Outer electrons of helium", "**2**"]
+    ]},
+    { name:"Group 1", cards:[
+      ["Lithium, sodium or potassium + water →", "**Metal hydroxide + hydrogen**"],
+      ["Why does reactivity increase down group 1?", "The **outer electron** is further from the **nucleus** and more **shielded**, so lost more easily"],
+      ["Sodium + chlorine →", "**Sodium chloride, a white solid**"],
+      ["Three observations: sodium in water", "**Floats**, **melts into a ball**, **fizzes across the surface**"]
+    ]},
+    { name:"Group 7", cards:[
+      ["Outer electrons in the halogens", "**7**"],
+      ["Why does reactivity decrease down group 7?", "The **outer shell** is further away, so it is harder to gain an **electron**"],
+      ["Trend in boiling point down group 7", "**Increases**"],
+      ["Chlorine + potassium bromide →", "**Potassium chloride + bromine (displacement)**"]
+    ]},
+    { name:"Chemical bonds", cards:[
+      ["Three types of strong bond", "**Ionic, covalent, metallic**"],
+      ["Which atoms form ionic bonds?", "**Metals with non-metals**"],
+      ["Which atoms form covalent bonds?", "**Non-metals**"],
+      ["Where does metallic bonding occur?", "**In metals and alloys**"]
+    ]},
+    { name:"Ionic bonding", cards:[
+      ["What happens to electrons in ionic bonding?", "They transfer from metal to non-metal atoms"],
+      ["Charge on ions in groups 1, 2, 6 and 7", "**1+, 2+, 2−, 1−**"],
+      ["Describe sodium reacting with chlorine", "**Sodium loses one electron**, **chlorine gains it**, **forming Na⁺** and **Cl⁻**"]
+    ]},
+    { name:"Ionic compounds", cards:[
+      ["Structure of an ionic compound", "A **giant lattice** held by strong **electrostatic forces** in all directions"],
+      ["Formula of magnesium chloride", "**MgCl₂**"],
+      ["Formula of aluminium oxide", "**Al₂O₃**"],
+      ["One limit of a ball and stick model", "It shows gaps or sticks that are not really there"]
+    ]},
+    { name:"Covalent bonding", cards:[
+      ["Covalent bond", "**A shared pair of electrons**"],
+      ["Three types of covalent substance", "**Small molecules**, **polymers**, **giant covalent structures**"],
+      ["How many bonds are in N₂?", "**One triple bond**"],
+      ["One limit of a dot and cross diagram", "It does not show the 3D shape"]
+    ]},
+    { name:"Metallic bonding", cards:[
+      ["Metallic bonding", "Attraction between positive metal **ions** and **delocalised electrons**"],
+      ["Where do delocalised electrons come from?", "The **outer shell** of the metal atoms"],
+      ["Structure of a metal", "A **giant structure** of atoms in a regular pattern"]
+    ]},
+    { name:"The three states of matter", cards:[
+      ["Changes of state", "**Melting, freezing, boiling, condensing**"],
+      ["What decides melting and boiling points?", "The strength of the forces between particles"],
+      ["Three limits of the particle model (HT)", "**No forces shown**, **particles shown as spheres**, **spheres are solid**"]
+    ]},
+    { name:"State symbols", cards:[
+      ["The four state symbols", "**(s) solid**, **(l) liquid**, **(g) gas**, **(aq) aqueous**"],
+      ["What does aqueous mean?", "**Dissolved in water**"],
+      ["State symbol for molten iron", "**(l)**"]
+    ]},
+    { name:"Properties of ionic compounds", cards:[
+      ["Why are melting points high?", "Many strong bonds need lots of energy to break"],
+      ["When do they conduct electricity?", "When molten or dissolved, because **ions** can move"],
+      ["Why don't they conduct when solid?", "The **ions** are fixed in place"]
+    ]},
+    { name:"Properties of small molecules", cards:[
+      ["Why are boiling points low?", "Weak **intermolecular forces** need little energy to overcome"],
+      ["Why don't they conduct?", "**They have no overall charge**"],
+      ["How does molecule size affect boiling point?", "Larger molecules have stronger **intermolecular forces**, so a higher **boiling point**"]
+    ]},
+    { name:"Polymers", cards:[
+      ["Polymer", "A very large molecule made of a long chain of atoms"],
+      ["What joins the atoms in a polymer?", "**Strong covalent bonds**"],
+      ["Why are polymers solid at room temperature?", "**Intermolecular forces are relatively strong**"]
+    ]},
+    { name:"Giant covalent structures", cards:[
+      ["Three giant covalent substances", "**Diamond, graphite, silicon dioxide**"],
+      ["Why are melting points very high?", "All atoms are joined by strong **covalent bonds**"]
+    ]},
+    { name:"Properties of metals and alloys", cards:[
+      ["Why can metals be bent?", "**Layers** of atoms slide over each other"],
+      ["Alloy", "A mixture of a metal with at least one other element"],
+      ["Why are alloys harder than pure metals?", "Different sized atoms distort the **layers** so they cannot slide easily"]
+    ]},
+    { name:"Metals as conductors", cards:[
+      ["Why do metals conduct electricity?", "**Delocalised electrons** carry **charge** through the metal"],
+      ["Why do metals conduct heat well?", "**Delocalised electrons transfer energy**"]
+    ]},
+    { name:"Diamond", cards:[
+      ["Bonds per carbon in diamond", "**Four**"],
+      ["Why is diamond hard?", "A rigid structure of strong **covalent bonds**"],
+      ["Why doesn't diamond conduct?", "**No delocalised electrons**"]
+    ]},
+    { name:"Graphite", cards:[
+      ["Bonds per carbon in graphite", "**Three**"],
+      ["Why does graphite conduct?", "One **delocalised electron** per carbon atom"],
+      ["Why is graphite slippery?", "Weak forces between **layers** let them slide"]
+    ]},
+    { name:"Graphene and fullerenes", cards:[
+      ["Graphene", "A single layer of graphite, one atom thick"],
+      ["Fullerene", "A hollow molecule of carbon atoms, e.g. C₆₀"],
+      ["Carbon nanotube", "**A long, thin cylindrical fullerene**"],
+      ["Two uses of fullerenes or nanotubes", "Drug delivery or lubricants; electronics or reinforcing materials"]
+    ]},
+    { name:"Conservation of mass", cards:[
+      ["Law of conservation of mass", "**No atoms are lost or made, so mass of products = mass of reactants**"],
+      ["Balance: Mg + O₂ → MgO", "**2Mg + O₂ → 2MgO**"],
+      ["Balance: CH₄ + O₂ → CO₂ + H₂O", "**CH₄ + 2O₂ → CO₂ + 2H₂O**"],
+      ["Which numbers can you change when balancing?", "Only the big numbers in front"]
+    ]},
+    { name:"Relative formula mass", cards:[
+      ["Relative formula mass (Mᵣ)", "The sum of the relative atomic masses in the formula"],
+      ["Mᵣ of CO₂ (C 12, O 16)", "**44**"],
+      ["Mᵣ of Ca(OH)₂ (Ca 40, O 16, H 1)", "**74**"],
+      ["Percentage by mass", "(Aᵣ × number of atoms) ÷ Mᵣ × 100"]
+    ]},
+    { name:"Mass changes with gases", cards:[
+      ["Why does heating a metal in air increase its mass?", "**Oxygen** from the air is added"],
+      ["Why does heating a carbonate decrease its mass?", "**Carbon dioxide escapes**"]
+    ]},
+    { name:"Chemical measurements", cards:[
+      ["How do you estimate uncertainty?", "**Range ÷ 2**"],
+      ["Readings 20.1, 20.5, 20.3: mean and uncertainty", "**20.3 ± 0.2**"],
+      ["Why repeat measurements?", "To spot anomalies and find a mean"]
+    ]},
+    { name:"Moles (HT)", cards:[
+      ["Equation for moles", "**Moles = mass ÷ Mᵣ**"],
+      ["Avogadro constant", "6.02 × 10²³ particles per mole"],
+      ["Moles in 9 g of water (Mᵣ 18)", "**0.5**"],
+      ["Mass of 2 moles of CO₂ (Mᵣ 44)", "**88 g**"]
+    ]},
+    { name:"Amounts in equations (HT)", cards:[
+      ["Steps to find a reacting mass", "**Moles** of known, use the **ratio**, moles × Mᵣ of unknown"],
+      ["In 2Mg + O₂ → 2MgO, 2 mol Mg makes...", "**2 mol MgO**"],
+      ["Mass of MgO from 12 g Mg (Mg 24, MgO 40)", "**0.5 mol, so 20 g**"]
+    ]},
+    { name:"Using moles to balance (HT)", cards:[
+      ["Steps to balance from masses", "**Find moles of each**, **divide by the smallest**, **make whole numbers**"],
+      ["Moles 0.2 Na, 0.1 Cl₂, 0.2 NaCl gives", "**2Na + Cl₂ → 2NaCl**"]
+    ]},
+    { name:"Limiting reactants (HT)", cards:[
+      ["Limiting reactant", "The one that is used up first"],
+      ["What does it decide?", "**The amount of product made**"],
+      ["Why use an excess of one reactant?", "To make sure all of the other reacts"]
+    ]},
+    { name:"Concentration of solutions", cards:[
+      ["Concentration in g/dm³", "**Mass (g) ÷ volume (dm³)**"],
+      ["Convert cm³ to dm³", "**Divide by 1000**"],
+      ["5 g in 250 cm³ has a concentration of", "**20 g/dm³**"],
+      ["What happens if you add more solvent? (HT)", "**Concentration falls**"]
+    ]},
+    { name:"Metal oxides", cards:[
+      ["Metal + oxygen →", "**Metal oxide**"],
+      ["Oxidation (oxygen)", "**Gain of oxygen**"],
+      ["Reduction (oxygen)", "**Loss of oxygen**"]
+    ]},
+    { name:"The reactivity series", cards:[
+      ["Order from potassium to copper", "**Potassium**, **sodium**, **lithium**, **calcium**, **magnesium**, **carbon**, **zinc**, **iron**, **hydrogen**, **copper**"],
+      ["What makes a metal more reactive?", "It forms positive **ions** more easily"],
+      ["Displacement reaction", "A more reactive metal takes the place of a less reactive one in a compound"],
+      ["Which metals react with cold water?", "**Potassium, sodium, lithium, calcium**"]
+    ]},
+    { name:"Extraction of metals", cards:[
+      ["How is iron extracted?", "**Reduction with carbon**"],
+      ["Which metals need electrolysis?", "Those more reactive than carbon, e.g. **aluminium**"],
+      ["Why is gold found as a metal?", "**It is very unreactive**"]
+    ]},
+    { name:"Oxidation and reduction (HT)", cards:[
+      ["OILRIG", "**Oxidation** is loss, **reduction** is gain of **electrons**"],
+      ["Fe + Cu²⁺ → Fe²⁺ + Cu: what is oxidised?", "**Iron, as it loses electrons**"],
+      ["Ionic equation", "Shows only the particles that react and change"]
+    ]},
+    { name:"Acids and metals", cards:[
+      ["Acid + metal →", "**Salt + hydrogen**"],
+      ["Magnesium + hydrochloric acid →", "**Magnesium chloride + hydrogen**"],
+      ["Why is this a redox reaction? (HT)", "The metal loses **electrons** and **hydrogen** **ions** gain them"]
+    ]},
+    { name:"Neutralisation and salts", cards:[
+      ["Acid + metal hydroxide or oxide →", "**Salt + water**"],
+      ["Acid + metal carbonate →", "**Salt** + **water** + **carbon dioxide**"],
+      ["Salts from hydrochloric, sulfuric and nitric acid", "**Chlorides, sulfates, nitrates**"]
+    ]},
+    { name:"Soluble salts", cards:[
+      ["Steps to make a soluble salt", "**Warm acid**, **add excess solid**, **filter**, **evaporate some water**, **crystallise**, **dry**"],
+      ["Why add excess solid?", "To make sure all the acid reacts"],
+      ["Why filter?", "**To remove the unreacted solid**"]
+    ]},
+    { name:"The pH scale", cards:[
+      ["Ion that makes a solution acidic, and alkaline", "**H⁺; OH⁻**"],
+      ["pH of acids, neutral and alkalis", "**Below 7, 7, above 7**"],
+      ["Ionic equation for neutralisation", "**H⁺ + OH⁻ → H₂O**"],
+      ["Two ways to measure pH", "Universal indicator or a pH probe"]
+    ]},
+    { name:"Strong and weak acids (HT)", cards:[
+      ["Strong acid", "Completely **ionised** in **water**: hydrochloric, nitric, sulfuric"],
+      ["Weak acid", "Partly **ionised** in **water**: ethanoic, citric, carbonic"],
+      ["pH falls by 1: what happens to H⁺?", "**Concentration increases 10 times**"],
+      ["Strong compared with concentrated", "Strong is how much it ionises; concentrated is how much acid is in the **volume**"]
+    ]},
+    { name:"The process of electrolysis", cards:[
+      ["Electrolyte", "A molten or dissolved ionic compound that conducts"],
+      ["Cathode", "Negative electrode; positive **ions** go here"],
+      ["Anode", "Positive electrode; negative **ions** go here"]
+    ]},
+    { name:"Electrolysis of molten compounds", cards:[
+      ["Products of molten lead bromide", "**Lead** at the **cathode**, bromine at the **anode**"],
+      ["General rule for molten compounds", "Metal at the **cathode**, non-metal at the **anode**"]
+    ]},
+    { name:"Electrolysis to extract metals", cards:[
+      ["Why is aluminium expensive to extract?", "Melting and **electrolysis** use lots of energy"],
+      ["Why is cryolite used?", "It lowers the **melting point**, saving energy"],
+      ["Why are the anodes replaced?", "**Oxygen** reacts with the carbon to make **carbon dioxide**"]
+    ]},
+    { name:"Electrolysis of solutions", cards:[
+      ["What forms at the cathode?", "**Hydrogen**, if the metal is more reactive than hydrogen; otherwise the metal"],
+      ["What forms at the anode?", "**Oxygen**, unless there is a halide ion; then the halogen"],
+      ["Products from sodium chloride solution", "**Hydrogen** and **chlorine**, **leaving sodium hydroxide**"],
+      ["Products from copper sulfate solution", "**Copper and oxygen**"]
+    ]},
+    { name:"Half equations (HT)", cards:[
+      ["Hydrogen at the cathode", "**2H⁺ + 2e⁻ → H₂**"],
+      ["Chlorine at the anode", "**2Cl⁻ → Cl₂ + 2e⁻**"],
+      ["Oxygen at the anode", "**4OH⁻ → O₂ + 2H₂O + 4e⁻**"],
+      ["Is the cathode reaction oxidation or reduction?", "**Reduction**"]
+    ]},
+    { name:"Exothermic and endothermic reactions", cards:[
+      ["Exothermic", "Transfers energy to the surroundings; **temperature** rises"],
+      ["Endothermic", "**Takes in energy; temperature falls**"],
+      ["Three exothermic reactions", "**Combustion, neutralisation, many oxidations**"],
+      ["Two uses", "Hand warmers (**exothermic**); sports injury packs (**endothermic**)"],
+      ["Why use a polystyrene cup with a lid?", "To reduce energy transfer to the surroundings"]
+    ]},
+    { name:"Reaction profiles", cards:[
+      ["Activation energy", "The minimum energy particles need to react"],
+      ["Exothermic profile", "**Products are lower than reactants**"],
+      ["Endothermic profile", "**Products are higher than reactants**"]
+    ]},
+    { name:"Energy change of reactions (HT)", cards:[
+      ["Is bond breaking exothermic or endothermic?", "**Endothermic; making bonds is exothermic**"],
+      ["Overall energy change", "Energy to break bonds − energy released making bonds"],
+      ["What does a negative answer mean?", "**The reaction is exothermic**"]
+    ]}
+  ]},
+  { name:"Paper 2", groups:[
+    { name:"Rate of reaction", cards:[
+      ["Mean rate", "Amount of reactant used or product made ÷ time"],
+      ["Collision theory", "Particles must collide with at least the **activation energy**"],
+      ["Why does higher temperature increase rate?", "More frequent **collisions**, and more have enough energy"],
+      ["Why does higher concentration increase rate?", "More particles in the same **volume**, so more frequent **collisions**"],
+      ["Why does a larger surface area increase rate?", "**More frequent collisions**"],
+      ["What does a catalyst do?", "Provides a pathway with lower **activation energy** and is not used up"],
+      ["How do you find rate from a curve? (HT)", "**Gradient of a tangent**"]
+    ]},
+    { name:"Reversible reactions and equilibrium", cards:[
+      ["Symbol for a reversible reaction", "**⇌**"],
+      ["Energy change in a reversible reaction", "**Exothermic one way**, **endothermic the other**, **by the same amount**"],
+      ["Equilibrium", "Forward and backward reactions happen at the **same rate** in a **closed system**"]
+    ]},
+    { name:"Changing conditions (HT)", cards:[
+      ["Le Chatelier's principle", "If conditions change, the system shifts to oppose the change"],
+      ["What three conditions can you change?", "**Concentration, temperature, pressure**"]
+    ]},
+    { name:"Changing concentration (HT)", cards:[
+      ["Adding more reactant", "**Shifts to make more product**"],
+      ["Removing product", "**Shifts to make more product**"]
+    ]},
+    { name:"Changing temperature (HT)", cards:[
+      ["Raising the temperature", "**Shifts in the endothermic direction**"],
+      ["Lowering the temperature", "**Shifts in the exothermic direction**"]
+    ]},
+    { name:"Changing pressure (HT)", cards:[
+      ["Raising the pressure", "Shifts to the side with **fewer gas molecules**"],
+      ["Lowering the pressure", "Shifts to the side with more gas molecules"],
+      ["N₂ + 3H₂ ⇌ 2NH₃: effect of higher pressure", "More ammonia, as there are fewer molecules on the right"]
+    ]},
+    { name:"Carbon compounds as fuels and feedstock", cards:[
+      ["Feedstock", "A raw material used to make other products"],
+      ["Four products from petrochemicals", "**Solvents, lubricants, polymers, detergents**"],
+      ["Complete combustion of a hydrocarbon makes", "**Carbon dioxide and water**"]
+    ]},
+    { name:"Crude oil, hydrocarbons and alkanes", cards:[
+      ["How did crude oil form?", "From ancient plankton buried in mud over millions of years"],
+      ["Hydrocarbon", "A compound of **hydrogen** and carbon only"],
+      ["General formula of alkanes", "**CₙH₂ₙ₊₂**"],
+      ["First four alkanes", "**Methane CH₄**, **ethane C₂H₆**, **propane C₃H₈**, **butane C₄H₁₀**"],
+      ["As chains get longer...", "**Higher boiling point**, **more viscous**, **less flammable**"]
+    ]},
+    { name:"Fractional distillation", cards:[
+      ["How does fractional distillation work?", "Oil evaporates, rises in a column that is cooler at the top, and fractions condense at different heights"],
+      ["Where do small molecules come out?", "Near the top, as they have low **boiling points**"],
+      ["Four fuels from crude oil", "**Petrol**, **diesel**, **kerosene**, **liquefied petroleum gas**"]
+    ]},
+    { name:"Cracking and alkenes", cards:[
+      ["Cracking", "Breaking long hydrocarbons into shorter, more useful ones"],
+      ["Conditions for catalytic and steam cracking", "High **temperature** with a **catalyst**; very high temperature with steam"],
+      ["Products of cracking", "**Shorter alkanes and alkenes**"],
+      ["Test for alkenes", "**Bromine water** goes from orange to colourless"],
+      ["C₁₀H₂₂ → C₈H₁₈ + ?", "**C₂H₄**"]
+    ]},
+    { name:"Purity, formulations and chromatography", cards:[
+      ["Pure substance", "A single element or compound with one exact **melting point**"],
+      ["Formulation", "A mixture made to a measured recipe as a useful product"],
+      ["Rf value", "**Distance** moved by substance ÷ distance moved by **solvent**"],
+      ["Mobile and stationary phases", "**Solvent; paper**"],
+      ["Why draw the line in pencil?", "It does not dissolve in the **solvent**"]
+    ]},
+    { name:"Gas tests", cards:[
+      ["Test for hydrogen", "Lit splint gives a squeaky pop"],
+      ["Test for oxygen", "**Relights a glowing splint**"],
+      ["Test for carbon dioxide", "**Turns limewater milky**"],
+      ["Test for chlorine", "**Bleaches damp litmus paper white**"]
+    ]},
+    { name:"Composition and evolution of the atmosphere", cards:[
+      ["Gases in the air today", "**About 80% nitrogen**, **20% oxygen**, **small amounts of others**"],
+      ["Early atmosphere", "Mostly **carbon dioxide** from volcanoes, with little or no **oxygen**"],
+      ["How did oxygen increase?", "**Algae and plants photosynthesised**"],
+      ["How did carbon dioxide decrease?", "**Dissolved in oceans**, **photosynthesis**, **locked in rocks** and **fossil fuels**"]
+    ]},
+    { name:"Greenhouse gases", cards:[
+      ["Three greenhouse gases", "**Carbon dioxide, methane, water vapour**"],
+      ["How does the greenhouse effect work?", "Gases absorb and re-radiate long **wavelength** radiation from Earth"]
+    ]},
+    { name:"Human activities and greenhouse gases", cards:[
+      ["Two activities that increase carbon dioxide", "**Burning fossil fuels, deforestation**"],
+      ["Two activities that increase methane", "**Farming animals, landfill**"],
+      ["Why peer review climate research?", "To check it is reliable, as models are complex and can be simplified or biased"]
+    ]},
+    { name:"Global climate change", cards:[
+      ["Four possible effects", "**Sea level rise**, **extreme storms**, **changes in rainfall**, **changes to food production**"],
+      ["What links greenhouse gases to climate change?", "They raise the average global **temperature**"]
+    ]},
+    { name:"The carbon footprint", cards:[
+      ["Carbon footprint", "Total greenhouse gases released over the full life cycle of a product, service or event"],
+      ["Three ways to reduce it", "**Renewable energy**, **less waste**, **carbon capture**"],
+      ["Why can it be hard to reduce?", "Cost, lifestyle, lack of agreement between countries"]
+    ]},
+    { name:"Atmospheric pollutants", cards:[
+      ["Why is carbon monoxide dangerous?", "**It is toxic**, **colourless** and **has no smell**"],
+      ["Source of sulfur dioxide", "**Burning fuels that contain sulfur**"],
+      ["Source of nitrogen oxides", "Nitrogen and **oxygen** reacting at high **temperature** in engines"],
+      ["Effects of sulfur dioxide and nitrogen oxides", "**Acid rain and breathing problems**"],
+      ["Effects of particulates", "**Global dimming and health problems**"]
+    ]},
+    { name:"Water and extracting metals", cards:[
+      ["Potable water", "**Water** that is safe to drink; it is not chemically pure"],
+      ["How is fresh water made potable?", "**Filter**, **then sterilise with chlorine**, **ozone or UV**"],
+      ["Two ways to desalinate water", "**Distillation** and **reverse osmosis**; both need lots of energy"],
+      ["Sewage treatment steps", "**Screening**, **settling**, **anaerobic digestion of sludge**, **aerobic treatment of effluent**"],
+      ["Phytomining (HT)", "**Plants absorb metal compounds**, **are burned**, and **the ash is processed**"],
+      ["Bioleaching (HT)", "Bacteria make a leachate solution containing metal compounds"]
+    ]},
+    { name:"Life cycle assessment", cards:[
+      ["Four stages of an LCA", "**Raw materials, manufacture, use, disposal**"],
+      ["Why can an LCA be biased?", "Pollution effects need value judgements, and data can be selected"]
+    ]},
+    { name:"Reducing use of resources", cards:[
+      ["Three ways to use fewer resources", "**Reduce, reuse, recycle**"],
+      ["How is glass recycled?", "Crushed and melted to make new products"],
+      ["Two benefits of recycling metal", "**Saves ores; uses less energy**"],
+      ["Sustainable development", "Meeting our needs without harming future generations' ability to meet theirs"]
+    ]}
+  ]},
+]},
+{ id:"phys", title:"Physics", emoji:"⚡", units:[
+  { name:"Paper 1", groups:[
+    { name:"Energy stores and systems", cards:[
+      ["System", "An object or group of objects"],
+      ["Eight energy stores", "**Kinetic**, **gravitational**, **elastic**, **thermal**, **chemical**, **nuclear**, **magnetic**, **electrostatic**"],
+      ["Four ways energy is transferred", "**Mechanically**, **electrically**, **by heating**, **by radiation**"],
+      ["Energy change when a car brakes", "**Kinetic** store falls; **thermal** store of the brakes rises"]
+    ]},
+    { name:"Changes in energy", cards:[
+      ["Kinetic energy equation", "**Eₖ = ½ m v²**"],
+      ["Gravitational potential energy equation", "**Eₚ = m g h**"],
+      ["Elastic potential energy equation", "**Eₑ = ½ k e²**"],
+      ["Kinetic energy of 2 kg at 3 m/s", "**9 J**"]
+    ]},
+    { name:"Energy changes in systems", cards:[
+      ["Specific heat capacity", "Energy needed to raise 1 kg by 1 °C"],
+      ["Equation for thermal energy change", "**ΔE = m c Δθ**"],
+      ["Why insulate the block in the practical?", "To reduce energy lost to the surroundings"]
+    ]},
+    { name:"Power", cards:[
+      ["Power", "The rate of transferring energy or doing work"],
+      ["Two equations for power", "**P = E ÷ t and P = W ÷ t**"],
+      ["One watt", "**One joule per second**"]
+    ]},
+    { name:"Energy transfers in a system", cards:[
+      ["Conservation of energy", "Energy cannot be created or destroyed, only transferred, stored or dissipated"],
+      ["Two ways to reduce wasted energy", "**Lubrication and thermal insulation**"],
+      ["Thermal conductivity", "The higher it is, the faster energy is conducted through a material"]
+    ]},
+    { name:"Efficiency", cards:[
+      ["Efficiency equation", "Useful output ÷ total input (energy or power)"],
+      ["Useful 40 J from 200 J: efficiency", "**0.2 or 20%**"],
+      ["How can efficiency be increased? (HT)", "Reduce wasted energy, e.g. by lubricating or streamlining"]
+    ]},
+    { name:"Energy resources", cards:[
+      ["Non-renewable resources", "**Coal, oil, gas, nuclear**"],
+      ["Renewable resources", "**Wind**, **solar**, **tidal**, **waves**, **hydroelectric**, **geothermal**, **biofuel**"],
+      ["Advantage and disadvantage of wind", "No **carbon dioxide** in use; unreliable"],
+      ["Advantage and disadvantage of nuclear", "Reliable with no **carbon dioxide** in use; radioactive waste"]
+    ]},
+    { name:"Circuit symbols", cards:[
+      ["Symbol: circle with a cross", "**Lamp**"],
+      ["Symbol: rectangle with a line through it", "**Fuse**"],
+      ["Symbol: rectangle with an arrow through it", "**Variable resistor**"],
+      ["Symbol: rectangle with a bent line through it", "**Thermistor**"],
+      ["Symbol: resistor with two arrows pointing in", "**LDR**"]
+    ]},
+    { name:"Charge and current", cards:[
+      ["Current", "The rate of flow of electric **charge**"],
+      ["Charge equation", "**Q = I t**"],
+      ["What is needed for current to flow?", "A closed circuit with a source of **potential difference**"],
+      ["Current in a single closed loop", "**The same everywhere**"]
+    ]},
+    { name:"Current, resistance and p.d.", cards:[
+      ["Equation linking V, I and R", "**V = I R**"],
+      ["12 V and 3 A: resistance", "**4 Ω**"],
+      ["How does wire length affect resistance?", "**Directly proportional**: longer wire, more **resistance**"]
+    ]},
+    { name:"Resistors", cards:[
+      ["Ohmic conductor", "**Current** is **directly proportional** to **p.d.** at constant **temperature**"],
+      ["Filament lamp graph", "A curve: **resistance** increases as it gets hotter"],
+      ["Diode", "**Current** flows in one **direction** only"],
+      ["Thermistor", "**Resistance falls as temperature rises**"],
+      ["LDR", "**Resistance** falls as light gets brighter"]
+    ]},
+    { name:"Series and parallel circuits", cards:[
+      ["Series: current and p.d.", "**Current** is the same; **p.d.** is shared"],
+      ["Series: total resistance", "**Add the resistances**"],
+      ["Parallel: current and p.d.", "Currents add up; **p.d.** is the same across each branch"],
+      ["Adding a resistor in parallel", "**Total resistance decreases**"]
+    ]},
+    { name:"Direct and alternating p.d.", cards:[
+      ["d.c.", "**Current** in one **direction** only, e.g. from a battery"],
+      ["a.c.", "**Current** that keeps changing **direction**, e.g. the mains"],
+      ["UK mains supply", "**230 V, 50 Hz**"]
+    ]},
+    { name:"Mains electricity", cards:[
+      ["Live, neutral and earth wire colours", "**Brown, blue, green and yellow**"],
+      ["Job of the earth wire", "Safety: carries **current** if the case becomes live"],
+      ["Potential of live and neutral wires", "Live about 230 V, neutral about 0 V"],
+      ["Why is touching the live wire dangerous?", "A large **p.d.** drives **current** through you"]
+    ]},
+    { name:"Electrical power", cards:[
+      ["Two equations for electrical power", "**P = V I and P = I² R**"],
+      ["Power of a 230 V, 10 A kettle", "**2300 W**"]
+    ]},
+    { name:"Energy in appliances", cards:[
+      ["Energy from power and time", "**E = P t**"],
+      ["Energy from charge and p.d.", "**E = Q V**"],
+      ["Energy used by a 100 W lamp in 60 s", "**6000 J**"]
+    ]},
+    { name:"The National Grid", cards:[
+      ["What is the National Grid?", "Cables and **transformers** linking power stations to consumers"],
+      ["Step-up transformer", "Raises **p.d.** and lowers **current**, so less energy is wasted heating cables"],
+      ["Step-down transformer", "Lowers **p.d.** for safe use at home"]
+    ]},
+    { name:"Density", cards:[
+      ["Density equation", "**ρ = m ÷ V**"],
+      ["Volume of an irregular solid", "Displacement of **water** in a eureka can"],
+      ["Why are solids usually denser than gases?", "**Particles are closer together**"]
+    ]},
+    { name:"Changes of state", cards:[
+      ["Is a change of state physical or chemical?", "**Physical: it can be reversed**"],
+      ["What stays the same in a change of state?", "**Mass**"],
+      ["Sublimation", "**Solid straight to gas**"]
+    ]},
+    { name:"Internal energy", cards:[
+      ["Internal energy", "Total **kinetic** and **potential** energy of all the particles"],
+      ["Two effects of heating a system", "Raises its **temperature** or changes its **state**"]
+    ]},
+    { name:"Specific heat capacity", cards:[
+      ["Three things that affect temperature rise", "**Mass**, **type of material**, **energy supplied**"],
+      ["Unit of specific heat capacity", "**J/kg °C**"],
+      ["Energy to heat 2 kg water by 10 °C (c = 4200)", "**84 000 J**"]
+    ]},
+    { name:"Specific latent heat", cards:[
+      ["Specific latent heat", "Energy to change the **state** of 1 kg with no change in **temperature**"],
+      ["Equation", "**E = m L**"],
+      ["Fusion and vaporisation", "Solid to liquid; liquid to gas"],
+      ["Why is a heating graph flat while melting?", "Energy breaks bonds between particles rather than raising **temperature**"]
+    ]},
+    { name:"Particle motion in gases", cards:[
+      ["How do gas particles move?", "**Constantly and at random**"],
+      ["Temperature and particles", "Higher **temperature** means higher average **kinetic** energy"],
+      ["Heating a gas at constant volume", "**Pressure** rises: particles hit walls harder and more often"]
+    ]},
+    { name:"Structure of an atom", cards:[
+      ["Radius of an atom", "**About 1 × 10⁻¹⁰ m**"],
+      ["Where is most of the mass?", "**In the nucleus**"],
+      ["What happens when an atom absorbs radiation?", "An **electron** may move to a higher energy level"]
+    ]},
+    { name:"Mass number, atomic number and isotopes", cards:[
+      ["Mass number", "**Protons + neutrons**"],
+      ["Neutrons in ²³₁₁Na", "**12**"],
+      ["How do atoms become positive ions?", "They lose one or more outer **electrons**"]
+    ]},
+    { name:"Model of the atom", cards:[
+      ["Order of atomic models", "**Solid sphere**, **plum pudding**, **nuclear**, **Bohr**, **neutrons discovered**"],
+      ["Why did scientists replace the plum pudding model?", "Some alpha particles bounced back, which it could not explain"]
+    ]},
+    { name:"Radioactive decay", cards:[
+      ["Alpha particle", "**2 protons and 2 neutrons**"],
+      ["Beta particle", "A fast **electron** made when a **neutron** turns into a **proton**"],
+      ["Gamma ray", "An electromagnetic wave from the **nucleus**"],
+      ["What stops alpha, beta and gamma?", "**Paper**; **aluminium**; **thick lead reduces gamma**"],
+      ["Which is most ionising?", "**Alpha**"],
+      ["Activity", "Decays per second, in becquerels (Bq)"]
+    ]},
+    { name:"Nuclear equations", cards:[
+      ["Effect of alpha decay", "**Mass number** −4, **atomic number** −2"],
+      ["Effect of beta decay", "**Mass number** the same, **atomic number** +1"],
+      ["Effect of gamma emission", "No change to **mass** or **charge**"]
+    ]},
+    { name:"Half-life", cards:[
+      ["Half-life", "Time for the number of unstable nuclei, or the count rate, to halve"],
+      ["Why is decay called random?", "You cannot predict which **nucleus** will **decay** next"],
+      ["800 Bq after 3 half-lives", "**100 Bq**"],
+      ["Fraction left after 2 half-lives", "**1/4**"]
+    ]},
+    { name:"Radioactive contamination", cards:[
+      ["Contamination", "Unwanted radioactive atoms on or in something"],
+      ["Irradiation", "Exposure to radiation; the object does not become radioactive"],
+      ["Most dangerous inside the body", "Alpha, as it is strongly **ionising**"],
+      ["Three precautions", "**Shielding, distance, less time**"]
+    ]}
+  ]},
+  { name:"Paper 2", groups:[
+    { name:"Forces and their interactions", cards:[
+      ["Force", "A push or pull on an object from interacting with another"],
+      ["Unit of force", "**Newton (N)**"]
+    ]},
+    { name:"Scalar and vector quantities", cards:[
+      ["Scalar", "**Size** only, e.g. **speed**, **mass**, **distance**"],
+      ["Vector", "**Size** and **direction**, e.g. **velocity**, **force**, displacement"],
+      ["How is a vector drawn?", "An arrow: length shows **size**, **direction** shows direction"]
+    ]},
+    { name:"Contact and non-contact forces", cards:[
+      ["Four contact forces", "**Friction**, **air resistance**, **tension**, **normal contact**"],
+      ["Three non-contact forces", "**Gravitational, electrostatic, magnetic**"]
+    ]},
+    { name:"Gravity", cards:[
+      ["Weight equation", "**W = m g**"],
+      ["Mass and weight", "**Mass** is the amount of matter (kg); **weight** is the **force** of gravity on it (N)"],
+      ["Centre of mass", "The point where **weight** seems to act"],
+      ["Weight of 5 kg (g = 9.8)", "**49 N**"]
+    ]},
+    { name:"Resultant forces", cards:[
+      ["Resultant force", "One **force** with the same effect as all the forces acting"],
+      ["10 N right and 4 N left", "**6 N to the right**"],
+      ["Resolving a force (HT)", "Splitting it into two parts at **right angles**"]
+    ]},
+    { name:"Work done", cards:[
+      ["Work done equation", "**W = F s**"],
+      ["One joule equals", "**One newton metre**"],
+      ["What does work against friction do?", "Raises the **temperature** of the object"]
+    ]},
+    { name:"Forces and elasticity", cards:[
+      ["Hooke's law equation", "**F = k e**"],
+      ["Elastic and inelastic deformation", "Elastic returns to its original shape; inelastic does not"],
+      ["Limit of proportionality", "Beyond this, extension is not **directly proportional** to **force**"],
+      ["Extension", "**Stretched length − original length**"]
+    ]},
+    { name:"Motion along a line", cards:[
+      ["Distance and displacement", "**Distance** is a scalar; displacement includes **direction** in a straight line"],
+      ["Speed equation", "**s = v t**"],
+      ["Typical walking, running and cycling speeds", "**1.5, 3 and 6 m/s**"],
+      ["Acceleration equations", "**a = Δv ÷ t and v² − u² = 2 a s**"],
+      ["Gradient of a distance–time graph", "**Speed**"],
+      ["Velocity–time graph: gradient and area", "**Acceleration; distance travelled**"],
+      ["Terminal velocity", "Constant **speed** when **resistance** balances the driving **force** or **weight**"]
+    ]},
+    { name:"Newton's laws and stopping", cards:[
+      ["Newton's first law", "No **resultant force**: stays still or keeps a constant **velocity**"],
+      ["Newton's second law", "**F = m a**"],
+      ["Newton's third law", "Two interacting objects exert equal and opposite forces on each other"],
+      ["Inertia (HT)", "The tendency to keep the same **state** of motion"],
+      ["Stopping distance", "**Thinking distance + braking distance**"],
+      ["What affects thinking distance?", "**Speed, tiredness, alcohol, drugs, distractions**"],
+      ["What affects braking distance?", "**Speed**, **wet or icy roads**, **worn brakes or tyres**"],
+      ["Typical reaction time", "**0.2 to 0.9 s**"]
+    ]},
+    { name:"Momentum (HT)", cards:[
+      ["Momentum equation", "**p = m v**"],
+      ["Conservation of momentum", "**Total before = total after in a closed system**"],
+      ["Momentum of 3 kg at 4 m/s", "**12 kg m/s**"]
+    ]},
+    { name:"Waves", cards:[
+      ["Transverse wave", "Vibrations at **right angles** to the energy transfer, e.g. light"],
+      ["Longitudinal wave", "Vibrations **parallel** to the energy transfer, e.g. sound"],
+      ["Amplitude", "Greatest displacement from the rest position"],
+      ["Wavelength", "**Distance** from one point to the same point on the next wave"],
+      ["Frequency and period", "Waves per second; T = 1 ÷ f"],
+      ["Wave equation", "**v = f λ**"],
+      ["How do you measure waves in a ripple tank?", "**Measure across ten waves** and **divide**; **count waves per second**"]
+    ]},
+    { name:"Electromagnetic waves", cards:[
+      ["Order from long to short wavelength", "**Radio**, **microwave**, **infrared**, **visible**, **ultraviolet**, **X-ray**, **gamma**"],
+      ["What do all EM waves have in common?", "Transverse, and the same **speed** in a vacuum"],
+      ["Uses of radio and microwaves", "**TV** and **radio**; **satellites** and **cooking**"],
+      ["Uses of infrared and visible light", "**Heaters**, **cooking** and **cameras**; **fibre optics**"],
+      ["Uses of UV, X-rays and gamma", "**Lamps** and **tanning**; **medical imaging** and **treatment**"],
+      ["Dangers of UV, X-rays and gamma", "**UV ages skin** and **raises cancer risk**; **X-rays** and **gamma cause mutations**"],
+      ["Refraction", "Waves change **direction** when they change **speed** at a boundary"],
+      ["Best and worst infrared emitters", "**Matt black; shiny silver**"]
+    ]},
+    { name:"Magnetism and fields", cards:[
+      ["Like and unlike poles", "**Like repel; unlike attract**"],
+      ["Direction of field lines", "**From north to south**"],
+      ["Four magnetic materials", "**Iron, steel, cobalt, nickel**"],
+      ["Permanent and induced magnets", "Permanent makes its own **field**; induced is magnetic only in a field"],
+      ["What does a compass show?", "The **direction** of the magnetic **field**; Earth's core is magnetic"]
+    ]},
+    { name:"Electromagnetism and the motor effect", cards:[
+      ["Field round a straight wire", "**Circles round the wire**; **stronger closer** and **with more current**"],
+      ["Solenoid", "A coil with a strong, uniform **field** inside"],
+      ["Three ways to strengthen an electromagnet", "**More current**, **more turns**, **an iron core**"],
+      ["Motor effect (HT)", "A **current**-carrying wire in a magnetic **field** feels a **force**"],
+      ["Motor effect equation (HT)", "**F = B I l**"],
+      ["Fleming's left-hand rule (HT)", "Thumb: motion. First finger: **field**. Second finger: **current**."],
+      ["How does a motor keep turning? (HT)", "The **commutator** reverses the **current** every half turn"]
+    ]}
+  ]},
+]},
+];
+
+/* =========================================================
+   2. PRECOMPUTE
+   ========================================================= */
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>");
+
+const byId       = new Map();
+const bySection  = {};
+const byGroup    = {};
+const SEC        = {};
+
+SECTIONS.forEach(sec=>{
+  SEC[sec.id] = sec;
+  bySection[sec.id] = [];
+  byGroup[sec.id] = new Map();
+
+  sec.units.forEach(u=>{
+    u.groups.forEach(g=>{
+      const list = [];
+      g.cards.forEach((c,i)=>{
+        const card = {
+          id : sec.id + "|" + g.name + "|" + i,
+          sec: sec.id,
+          unit: u.name,
+          grp : g.name,
+          qHtml: rich(c[0]),
+          aHtml: rich(c[1])
+        };
+        byId.set(card.id, card);
+        list.push(card);
+        bySection[sec.id].push(card);
+      });
+      byGroup[sec.id].set(g.name, list);
+    });
+  });
+});
+
+/* =========================================================
+   3. STATE
+   ========================================================= */
+const STORE = "aqa-trilogy-cards-v1";
+let status = Object.create(null);
+const S = {
+  sec:"bio",
+  filter:"all",
+  deck:[],
+  i:0,
+  flipped:false,
+  shuffled:false
+};
+
+/* =========================================================
+   4. DOM CACHE
+   ========================================================= */
+const $ = id => document.getElementById(id);
+const D = {
+  app:$("app"), logo:$("logo"), tabs:$("tabs"), topics:$("topics"),
+  side:$("side"), bd:$("bd"), crumb:$("crumb"),
+  pfill:$("pfill"), ptext:$("ptext"),
+  card:$("card"), cin:$("cin"), flash:$("flash"),
+  bf:$("bf"), bb:$("bb"), qt:$("qt"), at:$("at"),
+  cnt:$("cnt"), prev:$("prev"), next:$("next"), flip:$("flip"),
+  revBtn:$("revBtn"), gotBtn:$("gotBtn"), shuf:$("shuf"), reset:$("reset"),
+  cardwrap:$("cardwrap")
+};
+const sideRefs = new Map();
+
+/* =========================================================
+   5. PERSISTENCE  (FULL SESSION SAVE / RESTORE)
+   ========================================================= */
+let saveTimer = 0;
+let dirty = false;
+
+function writeNow(){
+  if(saveTimer){ clearTimeout(saveTimer); saveTimer = 0; }
+  if(!dirty) return;
+  try{
+    localStorage.setItem(STORE, JSON.stringify({
+      v: 4,
+      s: status,
+      sec: S.sec,
+      filter: S.filter,
+      shuffled: S.shuffled,
+      i: S.i
+    }));
+    dirty = false;
+  }catch(e){}
+}
+
+function save(){
+  dirty = true;
+  if(saveTimer) return;
+  saveTimer = setTimeout(()=>{ saveTimer = 0; writeNow(); }, 180);
+}
+
+function load(){
+  try{
+    const raw = localStorage.getItem(STORE);
+    if(!raw) return;
+    const d = JSON.parse(raw);
+    if(!d) return;
+
+    if(d.s && typeof d.s === "object") status = d.s;
+    if(d.sec && SEC[d.sec]) S.sec = d.sec;
+
+    if(d.filter){
+      const valid = d.filter === "all" || d.filter === "review"
+                    || (byGroup[S.sec] && byGroup[S.sec].has(d.filter));
+      if(valid) S.filter = d.filter;
+    }
+    if(typeof d.shuffled === "boolean") S.shuffled = d.shuffled;
+    if(typeof d.i === "number" && d.i >= 0) S.i = d.i;
+  }catch(e){}
+}
+
+window.addEventListener("pagehide", writeNow);
+window.addEventListener("beforeunload", writeNow);
+document.addEventListener("visibilitychange", ()=>{
+  if(document.visibilityState === "hidden") writeNow();
+});
+
+/* =========================================================
+   6. HELPERS
+   ========================================================= */
+function knownCount(list){
+  let n = 0;
+  for(let i=0;i<list.length;i++) if(status[list[i].id]==="known") n++;
+  return n;
+}
+function ringStyle(pct, colour){
+  return "background:conic-gradient(" + colour + " " + pct + "%,rgba(255,255,255,.12) 0)";
+}
+
+/* =========================================================
+   7. TABS
+   ========================================================= */
+function buildTabs(){
+  const frag = document.createDocumentFragment();
+  SECTIONS.forEach(sec=>{
+    const b = document.createElement("button");
+    b.className = "tab";
+    b.type = "button";
+    b.dataset.sec = sec.id;
+    b.setAttribute("role","tab");
+    b.innerHTML = "<span>" + sec.emoji + "</span><span>" + sec.title + "</span>";
+    frag.appendChild(b);
+  });
+  D.tabs.appendChild(frag);
+}
+function paintTabs(){
+  const kids = D.tabs.children;
+  for(let i=0;i<kids.length;i++){
+    kids[i].setAttribute("aria-selected", kids[i].dataset.sec === S.sec ? "true" : "false");
+  }
+}
+
+/* =========================================================
+   8. SIDEBAR
+   ========================================================= */
+function buildSidebar(){
+  sideRefs.clear();
+  D.topics.textContent = "";
+  const sec = SEC[S.sec];
+  const frag = document.createDocumentFragment();
+
+  frag.appendChild(makeTopic("All topics","all",true));
+  frag.appendChild(makeTopic("Review pile","review",true,"#f472b6"));
+
+  sec.units.forEach(u=>{
+    const h = document.createElement("div");
+    h.className = "utitle";
+    h.textContent = u.name;
+    frag.appendChild(h);
+    u.groups.forEach(g=>{
+      frag.appendChild(makeTopic(g.name, g.name, false));
+    });
+  });
+
+  D.topics.appendChild(frag);
+  paintSidebar();
+}
+
+function makeTopic(label, filterKey, special, colour){
+  const b = document.createElement("button");
+  b.className = "topic" + (special ? " special" : "");
+  b.type = "button";
+  b.dataset.f = filterKey;
+
+  const ring = document.createElement("span");
+  ring.className = "ring";
+
+  const nm = document.createElement("span");
+  nm.className = "nm";
+  nm.textContent = label;
+
+  const ct = document.createElement("span");
+  ct.className = "ct";
+
+  b.append(ring, nm, ct);
+  sideRefs.set(filterKey, {ring, count:ct, colour: colour || null});
+  return b;
+}
+
+function paintSidebar(){
+  const all = bySection[S.sec];
+  const allK = knownCount(all);
+  updSide("all", all.length, allK, all.length ? (allK/all.length)*100 : 0);
+
+  let revN = 0;
+  for(let i=0;i<all.length;i++) if(status[all[i].id]==="review") revN++;
+  updSide("review", revN, revN, revN ? 100 : 0);
+
+  byGroup[S.sec].forEach((list, name)=>{
+    const k = knownCount(list);
+    updSide(name, list.length, k, list.length ? (k/list.length)*100 : 0);
+  });
+
+  const kids = D.topics.children;
+  for(let i=0;i<kids.length;i++){
+    const el = kids[i];
+    if(!el.dataset) continue;
+    if(el.dataset.f === S.filter) el.setAttribute("aria-current","true");
+    else el.removeAttribute("aria-current");
+  }
+}
+function updSide(key, total, known, pct){
+  const r = sideRefs.get(key);
+  if(!r) return;
+  const colour = r.colour || "var(--accent)";
+  r.ring.style.cssText = ringStyle(pct, colour);
+  r.count.textContent = key === "review" ? String(total) : (known + "/" + total);
+}
+
+/* =========================================================
+   9. DECK
+   ========================================================= */
+function buildDeck(reset){
+  let list;
+  if(S.filter === "all"){
+    list = bySection[S.sec].slice();
+  } else if(S.filter === "review"){
+    list = bySection[S.sec].filter(c => status[c.id] === "review");
+  } else {
+    list = (byGroup[S.sec].get(S.filter) || []).slice();
+  }
+  if(S.shuffled){
+    for(let i=list.length-1;i>0;i--){
+      const j = (Math.random()*(i+1))|0;
+      const t = list[i]; list[i] = list[j]; list[j] = t;
+    }
+  }
+  S.deck = list;
+  if(reset) S.i = 0;
+  if(S.i >= list.length) S.i = Math.max(0, list.length - 1);
+  if(S.i < 0) S.i = 0;
+}
+
+/* =========================================================
+   10. RENDER CARD
+   ========================================================= */
+let lastShownId = null;
+
+function renderCard(animate){
+  const deck = S.deck;
+
+  const existingEmpty = D.cardwrap.querySelector(".empty");
+  if(deck.length === 0){
+    D.card.style.display = "none";
+    if(!existingEmpty){
+      const e = document.createElement("div");
+      e.className = "empty";
+      e.innerHTML = S.filter === "review"
+        ? "<div><h3>🎉 Review pile is empty</h3><p>Nothing marked for review yet.<br>Hit <b>Need review</b> on any card to add it here.</p></div>"
+        : "<div><h3>No cards here</h3><p>Pick another topic from the sidebar.</p></div>";
+      D.cardwrap.appendChild(e);
+    }
+    D.cnt.textContent = "0 / 0";
+    paintProgress();
+    return;
+  }
+  if(existingEmpty) existingEmpty.remove();
+  D.card.style.display = "";
+
+  const c = deck[S.i];
+  if(c.id !== lastShownId){
+    D.qt.innerHTML = c.qHtml;
+    D.at.innerHTML = c.aHtml;
+    D.bf.textContent = c.grp;
+    D.bb.textContent = c.grp + " · Answer";
+    lastShownId = c.id;
+
+    if(animate && !reducedMotion){
+      D.cin.animate(
+        [{opacity:.35, transform:"translateY(7px)"},{opacity:1, transform:"none"}],
+        {duration:150, easing:"cubic-bezier(.2,.8,.2,1)"}
+      );
+    }
+  }
+
+  D.cnt.textContent = (S.i+1) + " / " + deck.length;
+
+  const st = status[c.id];
+  const wantRev = st === "review";
+  const wantGot = st === "known";
+  if(D.revBtn.classList.contains("on") !== wantRev) D.revBtn.classList.toggle("on", wantRev);
+  if(D.gotBtn.classList.contains("on") !== wantGot) D.gotBtn.classList.toggle("on", wantGot);
+
+  paintProgress();
+}
+
+function paintProgress(){
+  const deck = S.deck;
+  const k = knownCount(deck);
+  const pct = deck.length ? (k/deck.length)*100 : 0;
+  D.pfill.style.width = pct + "%";
+  D.ptext.textContent = k + " / " + deck.length;
+
+  const sec = SEC[S.sec];
+  const label = S.filter === "all" ? "All topics"
+              : S.filter === "review" ? "Review pile"
+              : S.filter;
+  const html = sec.emoji + " <b>" + sec.title + "</b> · " + esc(label);
+  if(D.crumb.innerHTML !== html) D.crumb.innerHTML = html;
+}
+
+/* =========================================================
+   11. FLIP
+   ========================================================= */
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function flip(force){
+  const want = force === undefined ? !S.flipped : !!force;
+  if(want === S.flipped) return;
+  S.flipped = want;
+  D.card.classList.toggle("flip", want);
+}
+function snapUnflip(){
+  if(!S.flipped) return;
+  D.cin.style.transition = "none";
+  S.flipped = false;
+  D.card.classList.remove("flip");
+  void D.cin.offsetWidth;
+  requestAnimationFrame(()=>{ D.cin.style.transition = ""; });
+}
+
+/* =========================================================
+   12. NAVIGATION
+   ========================================================= */
+function go(delta){
+  const n = S.deck.length;
+  if(!n) return;
+  snapUnflip();
+  S.i = (S.i + delta + n) % n;
+  save();                  // <-- remember card position
+  renderCard(true);
+}
+const next = () => go(1);
+const prev = () => go(-1);
+
+/* =========================================================
+   13. MARKING
+   ========================================================= */
+function flash(colour){
+  if(reducedMotion) return;
+  D.flash.style.color = colour;
+  D.flash.animate(
+    [{opacity:.85},{opacity:0}],
+    {duration:260, easing:"ease-out"}
+  );
+}
+
+function mark(kind){
+  const c = S.deck[S.i];
+  if(!c) return;
+
+  const cur = status[c.id];
+  if(kind === "known"){
+    if(cur === "known") delete status[c.id];
+    else status[c.id] = "known";
+  } else {
+    if(cur === "review") delete status[c.id];
+    else status[c.id] = "review";
+  }
+  save();
+
+  const isNowKnown = status[c.id] === "known";
+  flash(isNowKnown ? "#22c55e" : "#f472b6");
+
+  const wantRev = status[c.id] === "review";
+  const wantGot = status[c.id] === "known";
+  D.revBtn.classList.toggle("on", wantRev);
+  D.gotBtn.classList.toggle("on", wantGot);
+  paintSidebar();
+  paintProgress();
+
+  if(S.filter === "review" && !wantRev){
+    buildDeck(false);
+    renderCard(true);
+    return;
+  }
+
+  if(isNowKnown && S.deck.length > 1){
+    setTimeout(()=>{
+      if(S.deck[S.i] === c) next();
+    }, 130);
+  }
+}
+
+/* =========================================================
+   14. SECTION SWITCH
+   ========================================================= */
+function setSection(id){
+  if(S.sec === id) return;
+  S.sec = id;
+  S.filter = "all";
+  S.i = 0;
+  S.shuffled = false;
+  S.flipped = false;
+  lastShownId = null;
+  D.shuf.textContent = "🔀 Shuffle";
+  D.card.classList.remove("flip");
+  D.app.dataset.s = id;
+  D.logo.textContent = SEC[id].emoji;
+  save();
+
+  buildSidebar();
+  buildDeck(true);
+  paintTabs();
+  renderCard(true);
+}
+
+/* =========================================================
+   15. EVENTS
+   ========================================================= */
+D.tabs.addEventListener("click", e=>{
+  const t = e.target.closest(".tab");
+  if(t) setSection(t.dataset.sec);
+});
+
+D.topics.addEventListener("click", e=>{
+  const t = e.target.closest(".topic");
+  if(!t) return;
+  S.filter = t.dataset.f;
+  S.i = 0;
+  S.flipped = false;
+  lastShownId = null;
+  D.card.classList.remove("flip");
+  save();                  // <-- remember topic choice
+  buildDeck(true);
+  paintSidebar();
+  renderCard(true);
+  closeDrawer();
+});
+
+D.card.addEventListener("click", ()=>flip());
+
+D.flip.addEventListener("click", ()=>flip());
+D.next.addEventListener("click", next);
+D.prev.addEventListener("click", prev);
+D.gotBtn.addEventListener("click", ()=>mark("known"));
+D.revBtn.addEventListener("click", ()=>mark("review"));
+
+D.shuf.addEventListener("click", ()=>{
+  S.shuffled = !S.shuffled;
+  D.shuf.textContent = S.shuffled ? "🔀 Shuffled ✓" : "🔀 Shuffle";
+  S.i = 0;
+  S.flipped = false;
+  lastShownId = null;
+  D.card.classList.remove("flip");
+  save();                  // <-- remember shuffle state
+  buildDeck(true);
+  renderCard(true);
+});
+
+let resetArmed = 0;
+D.reset.addEventListener("click", ()=>{
+  if(!resetArmed){
+    D.reset.textContent = "Tap again to reset all";
+    resetArmed = setTimeout(()=>{ resetArmed = 0; D.reset.textContent = "↺ Reset"; }, 3000);
+    return;
+  }
+  clearTimeout(resetArmed); resetArmed = 0; D.reset.textContent = "↺ Reset";
+  status = Object.create(null);
+  S.i = 0;
+  save();
+  buildDeck(true);
+  paintSidebar();
+  renderCard(true);
+});
+
+function openDrawer(){ D.side.classList.add("open"); D.bd.classList.add("on"); }
+function closeDrawer(){ D.side.classList.remove("open"); D.bd.classList.remove("on"); }
+$("menuBtn").addEventListener("click", openDrawer);
+$("closeBtn").addEventListener("click", closeDrawer);
+D.bd.addEventListener("click", closeDrawer);
+
+document.addEventListener("keydown", e=>{
+  const tag = e.target.tagName;
+  if(tag === "INPUT" || tag === "TEXTAREA") return;
+
+  switch(e.key){
+    case " ":
+    case "Enter":
+      if(tag === "BUTTON") return;
+      e.preventDefault();
+      flip();
+      break;
+    case "ArrowRight": e.preventDefault(); next(); break;
+    case "ArrowLeft":  e.preventDefault(); prev(); break;
+    case "ArrowDown":  e.preventDefault(); next(); break;
+    case "ArrowUp":    e.preventDefault(); prev(); break;
+    case "1": mark("review"); break;
+    case "2": mark("known");  break;
+    case "s": case "S": D.shuf.click(); break;
+    case "Escape": closeDrawer(); break;
+  }
+});
+
+let tx = 0, ty = 0, tracking = false;
+D.cardwrap.addEventListener("touchstart", e=>{
+  if(e.touches.length !== 1) return;
+  tx = e.touches[0].clientX;
+  ty = e.touches[0].clientY;
+  tracking = true;
+}, {passive:true});
+
+D.cardwrap.addEventListener("touchend", e=>{
+  if(!tracking) return;
+  tracking = false;
+  const t = e.changedTouches[0];
+  const dx = t.clientX - tx;
+  const dy = t.clientY - ty;
+  if(Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy)){
+    dx < 0 ? next() : prev();
+  }
+}, {passive:true});
+
+/* =========================================================
+   16. BOOT
+   ========================================================= */
+load();
+D.app.dataset.s = S.sec;
+D.logo.textContent = SEC[S.sec].emoji;
+D.shuf.textContent = S.shuffled ? "🔀 Shuffled ✓" : "🔀 Shuffle";
+buildTabs();
+paintTabs();
+buildSidebar();
+buildDeck(false);        // <-- preserve restored index
+renderCard(false);
+</script>
+</body>
+</html>
